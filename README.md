@@ -42,6 +42,9 @@ for the address element in `ADDRESS_SELECTOR`.
 - Only calls whose time on the page is within the last 30 minutes alert (`MAX_CALL_AGE_MINUTES`).
   So switching to the **Closed** tab or changing filters won't send alerts for old calls.
 - A code that is part of an address doesn't count, so "DWIGHT AVE" won't alert.
+- A code only counts when it comes right after the incident number, the way the incident list shows it
+  (`F263330137`, then `69E06`, then the time). So street names like BROADWAY or REDWOOD never trigger a
+  "DW" alert (`CODE_MUST_FOLLOW_INCIDENT_ID`).
 - Only codes shown next to an incident number (like `F263190428`) alert. A code that shows up somewhere
   else on the page without one, such as a pop-up, is ignored so it doesn't send a second alert.
 - Each call alerts once. It is identified by its incident number (or by its code and address),

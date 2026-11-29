@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Adashi Dwelling Fire Text Alert
 // @namespace    adashi-dwelling-fire-alert
-// @version      1.7.0
+// @version      1.8.0
 // @description  Alerts your phone the first time a fire call (69E* / 69D* / DW*) appears in Adashi, with its address.
 // @author       you
 // @match        https://live.adashi.com/bcfd/apps/AdashiNotify/app/incidents*
@@ -74,6 +74,11 @@
     // This ignores other places a code can appear on the page (pop-ups,
     // pending-call boxes, etc.), which otherwise cause a second alert.
     REQUIRE_INCIDENT_ID: true,
+    // Only count a code that comes right after the incident number, the way
+    // the Adashi incident list shows it (F263330137, then 69E06, then the
+    // time). This stops street names like BROADWAY or REDWOOD from ever being
+    // read as a "DW" code. Set to false if alerts stop coming in entirely.
+    CODE_MUST_FOLLOW_INCIDENT_ID: true,
 
     // Don't alert about calls that are already on screen when the page loads.
     ALERT_ON_CALLS_PRESENT_AT_LOAD: false,
@@ -208,6 +213,20 @@
     return mins;
   }
 
+  // True if the text right before the code (in the same piece of text, or the
+  // piece before it) ends with an incident number like F263330137.
+  function followsIncidentId(node, m) {
+    let before = node.nodeValue.slice(0, m.index).trim();
+    if (!before) {
+      const w = textWalker(document.body);
+      w.currentNode = node;
+      const prev = w.previousNode();
+      before = prev ? prev.nodeValue.trim() : '';
+    }
+    const last = before.split(/\s+/).pop() || '';
+    return new RegExp('^(?:' + CONFIG.INCIDENT_ID_PATTERN.source + ')$').test(last);
+  }
+
   // ---------- rows & detection ----------
   const STRONG_ROW = 'tr, [role="row"], li';
 
@@ -262,6 +281,7 @@
       if (!m) continue;
       // Ignore codes that are really part of an address ("DWIGHT AVE", "DWYER RD").
       if (looksLikeAddress(clean(node.nodeValue))) continue;
+      if (CONFIG.CODE_MUST_FOLLOW_INCIDENT_ID && !followsIncidentId(node, m)) continue;
       const pieces = piecesAfter(node, m);
       const roughRow = findRow(node.parentElement, '');
       let address = findAddress(roughRow, pieces);
